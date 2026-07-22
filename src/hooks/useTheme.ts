@@ -6,17 +6,14 @@ export function useTheme() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('whyg_theme') as ThemeMode;
-      if (saved) return saved;
-      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        return 'dark';
-      }
+      if (saved === 'light' || saved === 'dark') return saved;
     }
     return 'light';
   });
 
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [transitionOrigin, setTransitionOrigin] = useState<{ x: number; y: number } | null>(null);
-  const [targetTheme, setTargetTheme] = useState<ThemeMode>('dark');
+  const [targetTheme, setTargetTheme] = useState<ThemeMode>('light');
 
   useEffect(() => {
     const root = document.documentElement;
