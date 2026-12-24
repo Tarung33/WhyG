@@ -7,6 +7,7 @@ export function Services({ slug }: { slug?: string }) {
     s = services[id];
   return (
     <section>
+      {!slug && <a href="/playground">Break the ordinary · Playground ↗</a>}
       <small>Services / 11</small>
       <h2>
         {slug ? (
@@ -246,9 +247,9 @@ export function Work({ slug }: { slug?: string }) {
       ) : (
         <>
           <h2>
-            We could tell you.
+            Enough about us.
             <br />
-            We’d rather show you.
+            See what we can build.
           </h2>
           <div className="gallery">
             {projects.map((v, i) => (

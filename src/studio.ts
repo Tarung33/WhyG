@@ -353,6 +353,17 @@ const descriptions = [
   "Using our concept demos and planning a project.",
 ];
 export const pages = [
+  {
+    name: "Break the Ordinary",
+    path: "/playground",
+    description:
+      "Remake a cafe, school or homestay website in the WhyG playground.",
+  },
+  {
+    name: "Build your what if",
+    path: "/start-project",
+    description: "Design and send a project brief to WhyG.",
+  },
   ...[...nav, "Privacy", "Terms"].map((name, i) => ({
     name,
     path: i ? "/" + name.toLowerCase() : "/",
@@ -376,7 +387,7 @@ export function enquiry(
   notes = "",
 ) {
   return (
-    "/contact?" +
+    "/start-project?" +
     new URLSearchParams({
       services: ids.join(","),
       business,

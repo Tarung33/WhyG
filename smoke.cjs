@@ -37,10 +37,10 @@ const { chromium } = require("playwright");
       ),
     );
     const click = (t) => p.getByText(t).first().click();
-    await click("I want more direct bookings.");
-    await click("Let's solve this ↗");
+    await visit("/start-project");
     await p.waitForSelector("form");
-    for (let i = 0; i < 6; i++) await p.locator("button[type=submit]").click();
+    await p.waitForSelector("form");
+    for (let i = 0; i < 7; i++) await p.locator("button[type=submit]").click();
     await p.getByLabel("Name", { exact: true }).fill("Sample");
     await p.getByLabel("Email address").fill("demo@example.org");
     await p.locator("button[type=submit]").click();

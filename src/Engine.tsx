@@ -1,178 +1,332 @@
-import { useState, useEffect, useRef } from "react";
-import { settings } from "./studio";
-const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function Engine() {
-  const ref = useRef<HTMLCanvasElement>(null);
+import { useEffect, useState, useRef } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowDown,
+  ArrowUpRight,
+  MoveHorizontal,
+} from "lucide-react";
+import "./gallery.css";
+const scenes = [
+  [
+    "The question",
+    "Explore",
+    "We build websites, software and digital experiences for businesses that refuse to stay ordinary.",
+    "Go straight to business",
+    "/services",
+  ],
+  [
+    "Third Pour",
+    "The café",
+    "What if your menu changed as often as your specials? Build a sample order from the counter.",
+    "Open the digital menu",
+    "/services/qr-digital-menu",
+  ],
+  [
+    "Underleaf",
+    "The retreat",
+    "Turn a late-night search into a morning in the hills. Pick a room, a date and a view.",
+    "Try a reservation",
+    "/work/underleaf",
+  ],
+  [
+    "Operations",
+    "The engine",
+    "What did we sell? What needs restocking? Run a coffee business for a minute.",
+    "Use the dashboard",
+    "/services/custom-admin-dashboard",
+  ],
+  [
+    "Image lab",
+    "The studio",
+    "Change the light, the subject and the story. Then see how a whole website changes.",
+    "Break the ordinary",
+    "/playground",
+  ],
+  [
+    "WhyG Labs",
+    "Unfinished",
+    "Some questions take longer. Ours is still taking shape.",
+    "Visit the lab",
+    "/labs",
+  ],
+  [
+    "Your question",
+    "When can we start?",
+    "Tell us what you want to build. Leave with a brief you can keep.",
+    "Build your what if",
+    "/start-project",
+  ],
+];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+function intro() {
+  try {
+    return (
+      !reduce.matches &&
+      !sessionStorage.getItem("whyg-opening") &&
+      !location.hash
+    );
+  } catch {
+    return false;
+  }
+}
+export default function Engine() {
+  const [i, set] = useState(0),
+    [opening, show] = useState(intro),
+    [secret, toggle] = useState(false),
+    [taps, tap] = useState(0);
+  const ref = useRef<HTMLDivElement>(null),
+    cv = useRef<HTMLCanvasElement>(null),
+    drag = useRef({ x: 0, angle: 0, held: false });
+  function jump(n: number) {
+    if (n < 0 || n >= scenes.length) return;
+    show(false);
+    window.scrollTo({
+      top:
+        ref.current!.offsetTop +
+        (n * (ref.current!.offsetHeight - innerHeight)) / 6,
+      behavior: reduce.matches ? "instant" : "smooth",
+    });
+  }
   useEffect(() => {
-    const c = ref.current!,
-      g = c.getContext("2d");
-    if (!g) return;
-    const mask = document.createElement("canvas");
-    mask.width = mask.height = 500;
-    const m = mask.getContext("2d")!;
-    m.lineWidth = 87;
-    m.lineCap = "butt";
-    m.beginPath();
-    m.moveTo(113, 154);
-    m.bezierCurveTo(119, -4, 390, 1, 384, 151);
-    m.bezierCurveTo(381, 246, 247, 228, 247, 338);
-    m.stroke();
-    m.beginPath();
-    m.arc(247, 421, 46, 0, Math.PI * 2);
-    m.fill();
-    const data = m.getImageData(0, 0, 500, 500).data;
-    const dots: { x: number; y: number; a: number; b: number; r: number }[] =
-      [];
-    for (let y = 0; y < 500; y += innerWidth < 600 ? 8 : 5)
-      for (let x = 0; x < 500; x += 5) {
-        if (!data[(500 * y + x) * 4 + 3]) continue;
-        const t = Math.random() * 4,
-          k = Math.floor(t),
-          u = t - k;
-        dots.push({
-          x,
-          y,
-          a: k === 0 ? 55 : k === 1 ? 445 : 55 + 390 * u,
-          b:
-            k === 0 || k === 1
-              ? 98 + 304 * u
-              : k === 2
-                ? 402
-                : Math.random() < 0.5
-                  ? 98
-                  : 159,
-          r: Math.random() * 2 + 0.65,
-        });
+    let slowFrames = 0;
+    let closed = false,
+      frame = 0,
+      last = -100,
+      pos = 0,
+      angle = 0,
+      model: ReturnType<typeof import("./Sculpture").mount> | undefined,
+      keys = "";
+    const canvas = cv.current!,
+      stage = ref.current!,
+      art = canvas.parentElement!;
+    try {
+      sessionStorage.setItem("whyg-opening", "1");
+    } catch {}
+    const timer = setTimeout(() => show(false), 2400);
+    const progress = () =>
+      Math.max(
+        0,
+        Math.min(
+          6,
+          (-stage.getBoundingClientRect().top * 6) /
+            Math.max(1, stage.offsetHeight - innerHeight),
+        ),
+      );
+    function sync() {
+      set(Math.round(progress()));
+      if (scrollY > 10) show(false);
+    }
+    function key(e: KeyboardEvent) {
+      if ((e.target as Element).closest("input,textarea,select,button,a"))
+        return;
+      keys = (keys + e.key.toLowerCase()).slice(-3);
+      if (keys === "why") toggle((s) => !s);
+      if (["ArrowRight", "ArrowLeft"].includes(e.key))
+        jump(Math.round(progress()) + (e.key === "ArrowRight" ? 1 : -1));
+      if (e.key === "Escape") show(false);
+    }
+    function draw(t: number) {
+      if (closed || !model) return;
+      frame = requestAnimationFrame(draw);
+      if (
+        document.hidden ||
+        stage.getBoundingClientRect().bottom <= 0 ||
+        t - last < (innerWidth < 800 ? 32 : 15)
+      )
+        return;
+      if (last > 0 && t - last > 125) slowFrames++;
+      else slowFrames = 0;
+      if (slowFrames >= 12) {
+        lost();
+        model.dispose();
+        model = undefined;
+        return;
       }
-    let px = -900,
-      py = -900,
-      f = 0,
-      progress = 0,
-      live = false;
-    function pointer(e: PointerEvent) {
-      const b = c.getBoundingClientRect();
-      px = ((e.clientX - b.left) * 500) / b.width;
-      py = ((e.clientY - b.top) * 500) / b.height;
+      last = t;
+      pos += (progress() - pos) * 0.18;
+      angle += (drag.current.angle - angle) * 0.12;
+      model.draw(
+        pos,
+        angle,
+        document.documentElement.classList.contains("dark"),
+        t,
+      );
+      art.classList.add("live");
     }
-    function leave() {
-      px = py = -900;
+    const lost = () => {
+      cancelAnimationFrame(frame);
+      art.classList.remove("live");
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    sync();
+    pos = progress();
+    if (
+      !location.search.includes("static=1") &&
+      !reduce.matches &&
+      navigator.hardwareConcurrency > 2 &&
+      !(navigator as any).connection?.saveData
+    ) {
+      import("./Sculpture")
+        .then(({ mount }) => {
+          if (!closed) {
+            model = mount(
+              canvas,
+              innerWidth < 800 || navigator.hardwareConcurrency < 6,
+            );
+            draw(performance.now());
+          }
+        })
+        .catch(lost);
     }
-    function draw(ms: number) {
-      const t = reduced ? 0 : ms / 1200;
-      progress +=
-        (Math.min(1, scrollY / (innerHeight * 0.56)) - progress) * 0.08;
-      g!.clearRect(0, 0, 1000, 1000);
-      const dark = document.documentElement.classList.contains("dark");
-      for (const d of dots) {
-        const x = d.x + (d.a - d.x) * progress,
-          y = d.y + (d.b - d.y) * progress;
-        const force = Math.max(0, 1 - Math.hypot(x - px, y - py) / 95);
-        g!.fillStyle =
-          d.y > 366 || d.r > 2.25 ? "#C89B3C" : dark ? "#F5F3EE" : "#171717";
-        g!.globalAlpha = 0.63 + 0.33 * Math.sin(d.x * 0.03 + t + d.y * 0.016);
-        g!.beginPath();
-        g!.arc(
-          x * 2 + (x - px) * force + 6 * Math.sin(t + d.y / 34),
-          y * 2 + (y - py) * force + 5 * Math.cos(t + d.x / 36),
-          d.r * 1.84,
-          0,
-          7,
-        );
-        g!.fill();
-      }
-      if (live && !reduced) f = requestAnimationFrame(draw);
-    }
-    const io = new IntersectionObserver(([e]) => {
-      live = e.isIntersecting;
-      cancelAnimationFrame(f);
-      if (live) draw(performance.now());
-    });
-    io.observe(c);
-    c.onpointermove = pointer;
-    c.onpointerleave = leave;
-    const mo = new MutationObserver(() => {
-      if (reduced) draw(0);
-    });
-    mo.observe(document.documentElement, { attributes: true });
+    addEventListener("scroll", sync);
+    addEventListener("resize", sync);
+    addEventListener("keydown", key);
     return () => {
-      mo.disconnect();
-      io.disconnect();
-      cancelAnimationFrame(f);
+      closed = true;
+      clearTimeout(timer);
+      lost();
+      model?.dispose();
+      canvas.removeEventListener("webglcontextlost", lost);
+      removeEventListener("scroll", sync);
+      removeEventListener("resize", sync);
+      removeEventListener("keydown", key);
     };
   }, []);
+  const [name, title, copy, action, url] = scenes[i];
   return (
-    <div className="engine" aria-hidden="true">
-      <canvas ref={ref} width="1000" height="1000" />
-      <span>+ </span>
-      <span>+</span>
-      <small>FIG. 01　/　QUESTION ENGINE</small>
-    </div>
-  );
-}
-export default function Hero() {
-  const [intro, show] = useState(() => {
-    try {
-      return settings.intro && !reduced && !sessionStorage.getItem("intro");
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    if (!intro) return;
-    try {
-      sessionStorage.setItem("intro", "1");
-    } catch {}
-    const id = setTimeout(() => show(false), 1800);
-    return () => clearTimeout(id);
-  }, [intro]);
-  return (
-    <section className="hero">
-      {intro && (
-        <div className="intro" aria-hidden="false">
-          {["•", "?", "WHY?", "WHY NOT?", "WhyG."].map((v, i) => (
-            <strong key={v} style={{ animationDelay: i * 0.34 + "s" }}>
-              {i === 4 && <img width="58" src="/mark.webp" alt="" />}
-              {v}
-            </strong>
-          ))}
-          <button onClick={() => show(false)}>Skip ↗</button>
+    <div ref={ref} className={"journey " + (secret ? "xray" : "")}>
+      <div className={"theatre " + (i ? "detail" : "")}>
+        <div className="dial" aria-hidden="true">
+          <div />
         </div>
-      )}
-      <div className="lead">
-        <small>
-          <i /> Independent creative technology studio
-        </small>
-        <h1>
-          Question
-          <br />
-          {[..."Everything"].map((l, i) => (
-            <span key={i} style={{ animationDelay: i * 35 + "ms" }}>
-              {l}
-            </span>
-          ))}
-          <button
-            className="dot"
-            aria-label="Every solution starts with a question"
+        <div
+          className="art"
+          onPointerDown={(e) => {
+            drag.current.held = true;
+            drag.current.x = e.clientX;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (drag.current.held)
+              drag.current.angle = Math.max(
+                -0.92,
+                Math.min(0.92, (e.clientX - drag.current.x) * 0.006),
+              );
+          }}
+          onPointerCancel={() => {
+            drag.current.held = false;
+            drag.current.angle = 0;
+          }}
+          onPointerUp={(e) => {
+            const delta = e.clientX - drag.current.x;
+            drag.current.held = false;
+            drag.current.angle = 0;
+            if (Math.abs(delta) > 52) jump(i + (delta < 0 ? 1 : -1));
+            else if (Math.abs(delta) < 6 && !i) {
+              if (e.nativeEvent.offsetY > e.currentTarget.clientHeight * 0.74)
+                tap((t) => t + 1);
+              else jump(1);
+            }
+          }}
+        >
+          <div
+            className="still"
+            key={i}
+            style={{ backgroundImage: "url(/dark" + i + ".webp)" }}
           >
-            .
-          </button>
-        </h1>
-        <p>
-          We design websites, build software and create digital experiences that
-          make businesses work better.
-        </p>
-        <div className="row">
-          <a className="cta" href="/contact">
-            Start a Project ↗
-          </a>
-          <a href="#work">Explore Our Work ↓</a>
+            <div style={{ backgroundImage: "url(/light" + i + ".webp)" }} />
+          </div>
+          <canvas
+            ref={cv}
+            aria-label="A mechanical gold question mark containing miniature buildings"
+          />
         </div>
+        {!i ? (
+          <>
+            <h1 className="statement">
+              <span>Question</span>{" "}
+              <span>
+                Everything<em>.</em>
+              </span>
+            </h1>
+            <div className="exhibit">
+              <i /> WhyG &nbsp; / &nbsp; Creative technology
+            </div>
+            <div className="aside">
+              <p>{copy}</p>
+              <a href={url}>
+                {action} <ArrowUpRight size={16} />
+              </a>
+            </div>
+            <button className="tour" onClick={() => jump(1)}>
+              Explore <ArrowDown size={16} />
+            </button>
+            {taps >= 3 && (
+              <button className="easter" onClick={() => tap(0)}>
+                You really do question everything. ×
+              </button>
+            )}
+          </>
+        ) : (
+          <div key={i} className="sceneCopy">
+            <small>
+              0{i + 1}　/　{name}
+            </small>
+            <h1>{title}</h1>
+            <p>{copy}</p>
+            <a className="cta" href={url}>
+              {action} ↗
+            </a>
+            {i === 4 && (
+              <a href="/services/photography">Try the lighting desk ↗</a>
+            )}
+          </div>
+        )}
+        <div className="rail">
+          <div>
+            <button
+              aria-label="Previous scene"
+              disabled={!i}
+              onClick={() => jump(i - 1)}
+            >
+              <ArrowLeft />
+            </button>
+            <button
+              aria-label="Next scene"
+              onClick={() => jump(i === 6 ? 0 : i + 1)}
+            >
+              <ArrowRight />
+            </button>
+            <b>0{i + 1}　/　07</b>
+          </div>
+          <div className="ticks">
+            {scenes.map(([label], j) => (
+              <button
+                key={label}
+                title={label}
+                aria-label={label}
+                aria-current={i === j ? "step" : undefined}
+                onClick={() => jump(j)}
+              />
+            ))}
+          </div>
+          <span>
+            <MoveHorizontal size={16} /> Drag to discover　·　Scroll to explore
+          </span>
+        </div>
+        {opening && (
+          <div className="overture">
+            <svg viewBox="0 0 200 260">
+              <path d="M100 170 C100 120 170 134 170 78 C170 -9 30 -9 30 78" />
+            </svg>
+            <div />
+            <strong>Everything starts with a question.</strong>
+            <strong>What’s yours?</strong>
+            <button onClick={() => show(false)}>Skip intro ↗</button>
+          </div>
+        )}
       </div>
-      <Engine />
-      <div className="baseline">
-        <span>Based in {settings.city}. Building beyond boundaries.</span>
-        <small>Build what matters.</small>
-      </div>
-    </section>
+    </div>
   );
 }

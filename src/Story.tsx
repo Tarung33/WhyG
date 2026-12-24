@@ -114,19 +114,20 @@ export function Company() {
   );
 }
 export function Labs() {
+  const [open, change] = useState(false);
   return (
     <section className="split">
       <div>
         <small>WhyG Labs / Coming soon</small>
         <h2>Some questions take longer.</h2>
-        <p>
-          Our space for original ideas, experiments and the products we may
-          build next.
-        </p>
+        <p>The unfinished question.</p>
       </div>
-      <div tabIndex={0} className="labs">
-        ?<small>Still asking the right questions.</small>
-      </div>
+      <button className="theLab" onClick={() => change(!open)}>
+        <img src="/dark5.webp" alt="An unfinished brass question mark" />
+        {open
+          ? "We’ll tell you when we find the right one."
+          : "What’s coming? ↗"}
+      </button>
     </section>
   );
 }

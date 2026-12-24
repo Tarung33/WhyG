@@ -5,6 +5,7 @@ import Hero from "./Engine";
 import { pages, nav, settings } from "./studio";
 import { Services, Discovery, Industries, Work } from "./Explore";
 import { Company, Labs, Process, Ownership } from "./Story";
+const Playground = lazy(() => import("./Playground"));
 const Contact = lazy(() => import("./Brief"));
 const path = location.pathname.replace(/\/$/, "") || "/";
 const [, root, slug] = path.split("/");
@@ -43,9 +44,8 @@ function Header() {
   }, []);
   return (
     <header className={open ? "open" : ""}>
-      <a className="brand" href="/" title="Why stop asking?">
-        <img src="/mark.webp" alt="" />
-        WhyG
+      <a className="brand" href="/" title="Still wondering what the G means?">
+        <img src="/sign.webp" alt="WhyG" />
       </a>
       <button
         className="mobile"
@@ -56,7 +56,7 @@ function Header() {
         {open ? <X /> : <Menu />}
       </button>
       <nav>
-        {nav.map((n) => (
+        {[...nav, "Playground"].map((n) => (
           <a
             key={n}
             aria-current={
@@ -64,7 +64,7 @@ function Header() {
             }
             href={n === "Home" ? "/" : "/" + n.toLowerCase()}
           >
-            {n}
+            {n === "Home" ? "Explore" : n}
           </a>
         ))}
       </nav>
@@ -73,7 +73,7 @@ function Header() {
       </button>
       <a
         className="cta"
-        href="/contact"
+        href="/start-project"
         onPointerMove={(e) => {
           if (e.pointerType === "mouse")
             e.currentTarget.style.translate =
@@ -104,21 +104,18 @@ function Route() {
     );
   switch (root) {
     case "":
+      return <Hero />;
+    case "playground":
+      return <Playground />;
+    case "start-project":
+      return <Contact />;
+    case "services":
       return (
         <>
-          <Hero />
-          <Discovery />
-          <Services />
-          <Industries />
-          <Work />
-          <Process />
-          <Ownership />
-          <Company />
-          <Labs />
+          <Services slug={slug} />
+          {!slug && <Discovery />}
         </>
       );
-    case "services":
-      return <Services slug={slug} />;
     case "industries":
       return <Industries slug={slug} />;
     case "work":
@@ -180,23 +177,25 @@ export default function App() {
           </Suspense>
         </Boundary>
       </main>
-      <footer>
-        <small>Still here?</small>
-        <h2>Maybe we should build something together.</h2>
-        <a className="cta" href="/contact">
-          Start a Project ↗
-        </a>
-        <div className="row">
-          <a href="/privacy">Privacy</a>
-          <a href="/terms">Terms</a>
-          {Object.entries(settings.social).map(([name, url]) => (
-            <a key={name} href={String(url)}>
-              {name}
-            </a>
-          ))}
-          <a href="#main">Back to the beginning ↑</a>
-        </div>
-      </footer>
+      {root && (
+        <footer>
+          <small>Still here?</small>
+          <h2>When can we start?</h2>
+          <a className="cta" href="/start-project">
+            Start a Project ↗
+          </a>
+          <div className="row">
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
+            {Object.entries(settings.social).map(([name, url]) => (
+              <a key={name} href={String(url)}>
+                {name}
+              </a>
+            ))}
+            <a href="#main">Back to the beginning ↑</a>
+          </div>
+        </footer>
+      )}
     </>
   );
 }
