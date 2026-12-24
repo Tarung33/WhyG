@@ -7,12 +7,15 @@ const assert = require("node:assert/strict");
     p.setDefaultTimeout(45000);
     const open = (path) =>
       p.goto("http://127.0.0.1:4173" + path, { waitUntil: "domcontentloaded" });
+    await p.addInitScript(() =>
+      Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 2 }),
+    );
     await open("/");
-    await p.waitForSelector(".intro", { state: "hidden" });
+    await p.waitForSelector(".overture", { state: "hidden" });
     await p.getByLabel("Switch theme").click();
     await p.waitForSelector("html:not(.dark)");
     await p.reload();
-    assert.equal(await p.locator(".intro").count(), 0);
+    assert.equal(await p.locator(".overture").count(), 0);
     await p.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     console.log(
       "Light",
@@ -31,14 +34,14 @@ const assert = require("node:assert/strict");
       const d = p.locator(".d" + i);
       await d.waitFor();
       const btns = d.locator("button");
-      if (await btns.count()) await btns.last().click();
-      if (i === 7) await d.locator("input").fill("New brunch");
+      if (await btns.count()) await d.locator("button:enabled").last().click();
+      if (i === 7) await d.locator("input").first().fill("New brunch");
       if (i === 8)
         assert.equal(
           await d.locator(".qr").getAttribute("href"),
           "/work/third-pour",
         );
-      if (i === 10) await d.locator("input").fill("80");
+      if (i === 10) await d.locator("input").first().fill("80");
       console.log("Preview", i);
     }
     for (const path of ["underleaf", "third-pour", "northline", "lot-57"]) {

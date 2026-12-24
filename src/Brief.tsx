@@ -2,8 +2,20 @@ import { useState } from "react";
 import { services, industries, problems, budgets } from "./studio";
 const { VITE_EMAIL: email, VITE_WHATSAPP: wa } = import.meta.env;
 const query = new URLSearchParams(location.search);
+import { QRCodeSVG } from "qrcode.react";
+import {
+  Camera,
+  Globe,
+  CreditCard,
+  Calendar,
+  BarChart3,
+  MapPin,
+  PenTool,
+} from "lucide-react";
+const quick = location.pathname.startsWith("/contact");
 const initial = {
-  intent: "Start a project",
+  project: "",
+  intent: quick ? "General enquiry" : "Start a project",
   business: query.get("business") || "",
   goals: query.get("goals")?.split("|").filter(Boolean) || [],
   services:
@@ -25,7 +37,7 @@ const initial = {
 };
 const titles = [
   "What kind of business do you run?",
-  "What are you trying to achieve?",
+  "What’s holding you back?",
   "Which services interest you?",
   "Do you already have a website?",
   "What is your approximate budget?",
@@ -34,7 +46,7 @@ const titles = [
   "Your project brief",
 ];
 export default function Brief() {
-  const [step, go] = useState(0),
+  const [step, go] = useState(quick ? 6 : -1),
     [d, set] = useState(initial),
     [msg, tell] = useState(""),
     [busy, wait] = useState(false),
@@ -135,26 +147,99 @@ export default function Brief() {
   }
   return (
     <section>
-      <small>Contact</small>
-      <h2>What should we build together?</h2>
-      {choices("intent", [
-        "Start a project",
-        "Request a free website audit",
-        "Discuss an idea",
-        "Explore a partnership",
-        "General enquiry",
-      ])}
+      <small>{quick ? "Quick contact" : "Start a project"}</small>
+      <h2>{quick ? "Let’s talk." : "Build your what if."}</h2>
+      <a className="line" href={quick ? "/start-project" : "/contact"}>
+        {quick ? "Guided project builder" : "Prefer a quick enquiry?"} ↗
+      </a>
+      {step !== 7 &&
+        choices("intent", [
+          "Start a project",
+          "Request a free website audit",
+          "Discuss an idea",
+          "Explore a partnership",
+          "General enquiry",
+        ])}
       <div className="split" id="wizard">
         <div>
-          <h3>Let's figure out what you need.</h3>
+          <div className="blueprint" aria-label="Your project preview">
+            <img
+              alt=""
+              src={
+                "/photos/" +
+                (industries.find((n) => n.name === d.business)?.photo || 12) +
+                "-sm.webp"
+              }
+            />
+            <strong>{d.business || d.project || "WhyG"}</strong>
+            {(d.business || d.services.length > 0) && (
+              <div className="miniature">
+                <img
+                  alt=""
+                  src={
+                    "/dark" +
+                    (/cafe/i.test(d.business)
+                      ? 1
+                      : /hotel|homestay/i.test(d.business)
+                        ? 2
+                        : d.services.includes(services[10].name)
+                          ? 4
+                          : 3) +
+                    ".webp"
+                  }
+                />
+                {d.services.map((v) => {
+                  const id = services.findIndex((s) => s.name === v);
+                  const Icon = [
+                    Globe,
+                    BarChart3,
+                    Calendar,
+                    CreditCard,
+                    MapPin,
+                    MapPin,
+                    PenTool,
+                    PenTool,
+                    Globe,
+                    PenTool,
+                    Camera,
+                  ][id];
+                  return (
+                    <div key={v} title={v}>
+                      {id === 8 ? (
+                        <QRCodeSVG
+                          value={location.origin + "/work/third-pour"}
+                          size={42}
+                          marginSize={2}
+                        />
+                      ) : (
+                        <Icon />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {d.services.map((v) => (
+              <span key={v}>
+                <i />
+                {v}
+              </span>
+            ))}
+          </div>
           <div className="row">
             {email && <a href={"mailto:" + email}>{email}</a>}
             {wa && <a href={"https://wa.me/" + wa}>WhatsApp ↗</a>}
           </div>
-          <small>{step < 7 ? "Step " + (step + 1) + " of 7" : "Review"}</small>
+          <small>
+            {!quick && step < 7
+              ? "Step " + (step + 2) + " of 8"
+              : step === 7
+                ? "Review"
+                : "Contact details"}
+          </small>
           <progress
-            value={Math.min(7, step + 1)}
-            max={7}
+            value={Math.min(8, step + 2)}
+            max={8}
             aria-label="Project brief"
           />
         </div>
@@ -164,7 +249,18 @@ export default function Brief() {
             if (step < 7) move(step + 1);
           }}
         >
-          <h3>{sent ? "Enquiry accepted for delivery" : titles[step]}</h3>
+          <h3>
+            {sent ? (
+              <>
+                <i />
+                Enquiry accepted for delivery
+              </>
+            ) : step === -1 ? (
+              "What are you building?"
+            ) : (
+              titles[step]
+            )}
+          </h3>
           {step === 7 ? (
             <>
               <pre>{brief}</pre>
@@ -207,7 +303,11 @@ export default function Brief() {
                   Copy project brief
                 </button>
                 {!sent && (
-                  <button type="button" disabled={busy} onClick={() => move(0)}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => move(quick ? 6 : -1)}
+                  >
                     Edit requirements
                   </button>
                 )}
@@ -221,9 +321,10 @@ export default function Brief() {
                       services: [],
                       goals: [],
                       notes: "",
+                      project: "",
                     });
                     confirm(false);
-                    move(0);
+                    move(quick ? 6 : -1);
                   }}
                 >
                   Restart
@@ -233,59 +334,65 @@ export default function Brief() {
             </>
           ) : (
             <>
-              {
-                [
-                  <>
-                    {choices(
-                      "business",
-                      industries.map((i) => i.name),
-                    )}
-                    {field("business", "Business type or other")}
-                  </>,
-                  choices("goals", [...problems, "Just exploring"]),
-                  choices(
-                    "services",
-                    services.map((s) => s.name),
-                  ),
-                  choices("website", ["Yes", "No", "In progress"]),
-                  choices("budget", budgets),
-                  choices("timeline", [
-                    "As soon as possible",
-                    "This month",
-                    "Next quarter",
-                    "Flexible",
-                  ]),
-                  <>
-                    {field("name", "Name", true)}
-                    {field("company", "Business name (optional)")}Preferred
-                    reply{choices("channel", ["Email", "Phone", "WhatsApp"])}
-                    {field(
-                      "contact",
-                      d.channel === "Email"
-                        ? "Email address"
-                        : "Phone with country code",
-                      true,
-                    )}
-                    <label>
-                      Project description or website URL
-                      <textarea
-                        maxLength={1000}
-                        value={d.notes}
-                        onChange={(e) => update("notes", e.target.value)}
+              {step === -1
+                ? choices("project", [
+                    "New website",
+                    "Website redesign",
+                    "Business software",
+                    "Digital presence",
+                    "Something else",
+                  ])
+                : [
+                    <>
+                      {choices(
+                        "business",
+                        industries.map((i) => i.name),
+                      )}
+                      {field("business", "Business type or other")}
+                    </>,
+                    choices("goals", [...problems, "Just exploring"]),
+                    choices(
+                      "services",
+                      services.map((s) => s.name),
+                    ),
+                    choices("website", ["Yes", "No", "In progress"]),
+                    choices("budget", budgets),
+                    choices("timeline", [
+                      "As soon as possible",
+                      "This month",
+                      "Next quarter",
+                      "Flexible",
+                    ]),
+                    <>
+                      {field("name", "Name", true)}
+                      {field("company", "Business name (optional)")}Preferred
+                      reply{choices("channel", ["Email", "Phone", "WhatsApp"])}
+                      {field(
+                        "contact",
+                        d.channel === "Email"
+                          ? "Email address"
+                          : "Phone with country code",
+                        true,
+                      )}
+                      <label>
+                        Project description or website URL
+                        <textarea
+                          maxLength={1000}
+                          value={d.notes}
+                          onChange={(e) => update("notes", e.target.value)}
+                        />
+                      </label>
+                      <input
+                        hidden
+                        tabIndex={-1}
+                        autoComplete="off"
+                        aria-label="Leave blank"
+                        onChange={(e) => update("trap", e.target.value)}
                       />
-                    </label>
-                    <input
-                      hidden
-                      tabIndex={-1}
-                      autoComplete="off"
-                      aria-label="Leave blank"
-                      onChange={(e) => update("trap", e.target.value)}
-                    />
-                  </>,
-                ][step]
-              }
+                    </>,
+                  ][step]}
               <div className="row">
-                {step > 0 && (
+                {!quick && step > -1 && (
                   <button type="button" onClick={() => move(step - 1)}>
                     ← Back
                   </button>
