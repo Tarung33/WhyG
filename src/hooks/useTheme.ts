@@ -1,39 +1,47 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = "light" | "dark";
 
 export function useTheme() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('whyg_theme') as ThemeMode;
-      if (saved === 'light' || saved === 'dark') return saved;
+    if (typeof window !== "undefined") {
+      let saved;
+      try {
+        saved = localStorage.getItem("whyg_theme") as ThemeMode;
+      } catch {}
+      if (saved === "light" || saved === "dark") return saved;
     }
-    return 'light';
+    return "dark";
   });
 
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [transitionOrigin, setTransitionOrigin] = useState<{ x: number; y: number } | null>(null);
-  const [targetTheme, setTargetTheme] = useState<ThemeMode>('light');
+  const [transitionOrigin, setTransitionOrigin] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const [targetTheme, setTargetTheme] = useState<ThemeMode>("light");
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
+    if (theme === "dark") {
+      root.classList.add("dark");
     } else {
-      root.classList.remove('dark');
+      root.classList.remove("dark");
     }
-    localStorage.setItem('whyg_theme', theme);
+    try {
+      localStorage.setItem("whyg_theme", theme);
+    } catch {}
   }, [theme]);
 
   const toggleTheme = (e?: React.MouseEvent) => {
-    const nextTheme: ThemeMode = theme === 'light' ? 'dark' : 'light';
+    const nextTheme: ThemeMode = theme === "light" ? "dark" : "light";
     setTargetTheme(nextTheme);
 
     if (e && e.currentTarget) {
       const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
       setTransitionOrigin({
         x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2
+        y: rect.top + rect.height / 2,
       });
     } else {
       setTransitionOrigin({ x: window.innerWidth - 80, y: 40 });
@@ -54,6 +62,6 @@ export function useTheme() {
     toggleTheme,
     isTransitioning,
     transitionOrigin,
-    targetTheme
+    targetTheme,
   };
 }

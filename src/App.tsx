@@ -1,167 +1,202 @@
-import React, { useState } from 'react';
-import { useTheme } from './hooks/useTheme';
-import { useContextualEasterEggs } from './hooks/useContextualEasterEggs';
-import { CustomCursor } from './components/CustomCursor';
-import { ThemeTransitionOverlay } from './components/ThemeTransitionOverlay';
-import { MinimalEntry } from './components/MinimalEntry';
-import { Navbar } from './components/Navbar';
-import { Hero } from './components/Hero';
-import { FineMoment } from './components/FineMoment';
-import { WhySection } from './components/WhySection';
-import { WhatSection } from './components/WhatSection';
-import { ProductsSection } from './components/ProductsSection';
-import { StupidButton } from './components/StupidButton';
-import { QuestionLab } from './components/QuestionLab';
-import { QuestionArchive } from './components/QuestionArchive';
-import { CompanySection } from './components/CompanySection';
-import { JournalSection } from './components/JournalSection';
-import { ExperimentSection } from './components/ExperimentSection';
-import { ContactSection } from './components/ContactSection';
-import { CareersSection } from './components/CareersSection';
-import { Footer } from './components/Footer';
-import { NotFoundModal } from './components/NotFoundModal';
-import { INITIAL_QUESTIONS, QuestionItem } from './data/questions';
-
-export function App() {
-  const { theme, toggleTheme, isTransitioning, transitionOrigin } = useTheme();
-  const {
-    toastMessage,
-    showGoldPixel,
-    handleGoldPixelClick,
-    handleLogoHoverLong
-  } = useContextualEasterEggs();
-
-  const [entryDone, setEntryDone] = useState(false);
-  const [questions, setQuestions] = useState<QuestionItem[]>(INITIAL_QUESTIONS);
-  const [is404Open, setIs404Open] = useState(false);
-
-  const handleAddQuestion = (newQ: QuestionItem) => {
-    setQuestions((prev) => [newQ, ...prev]);
-  };
-
-  const handleVoteQuestion = (id: string) => {
-    setQuestions((prev) =>
-      prev.map((q) => (q.id === id ? { ...q, votes: q.votes + 1 } : q))
+import React, { useEffect, useState, lazy, Suspense } from "react";
+import { Sun, Moon, Menu, X } from "lucide-react";
+import { useTheme } from "./hooks/useTheme";
+import Hero from "./Engine";
+import { pages, nav, settings } from "./studio";
+import { Services, Discovery, Industries, Work } from "./Explore";
+import { Company, Labs, Process, Ownership } from "./Story";
+const Contact = lazy(() => import("./Brief"));
+const path = location.pathname.replace(/\/$/, "") || "/";
+const [, root, slug] = path.split("/");
+const page = pages.find((p) => p.path === path);
+class Boundary extends React.Component<React.PropsWithChildren> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <section>
+        Something interrupted this page. <a href="/">Return home</a>
+      </section>
+    ) : (
+      this.props.children
     );
-  };
-
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
+  }
+}
+function Header() {
+  const { theme, toggleTheme } = useTheme();
+  const [open, menu] = useState(false);
+  useEffect(() => {
+    const scroll = () =>
+      document.body.classList.toggle("scrolled", scrollY > 20);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") menu(false);
+    };
+    scroll();
+    window.addEventListener("scroll", scroll);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("keydown", esc);
+    };
+  }, []);
   return (
-    <div className="relative min-h-screen bg-white dark:bg-[#080808] text-[#0A0A0A] dark:text-[#F5F3EE] selection:bg-[#C89B3C] selection:text-white font-sans antialiased">
-      
-      {/* 1. Custom Interactive Dot Cursor */}
-      <CustomCursor />
-
-      {/* 2. Non-blocking Gold Expanding Aura Ripple Overlay */}
-      <ThemeTransitionOverlay
-        isTransitioning={isTransitioning}
-        origin={transitionOrigin}
-      />
-
-      {/* 3. Minimal Entry Sequence Screen */}
-      {!entryDone && (
-        <MinimalEntry onComplete={() => setEntryDone(true)} />
-      )}
-
-      {/* Main Application Container */}
-      {entryDone && (
-        <>
-          {/* Top Sticky Navigation Bar */}
-          <Navbar
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onLogoHoverLong={handleLogoHoverLong}
-            onOpenAskWhyModal={() => scrollToSection('questions')}
-          />
-
-          {/* Contextual Floating Toast Easter Egg */}
-          {toastMessage && (
-            <div className="fixed bottom-8 left-8 z-[999] px-4 py-2.5 rounded-full bg-[#0A0A0A] text-white dark:bg-white dark:text-black font-mono text-xs shadow-2xl animate-bounce">
-              {toastMessage}
-            </div>
-          )}
-
-          {/* Idle 20s Gold Pixel Easter Egg */}
-          {showGoldPixel && (
-            <button
-              onClick={handleGoldPixelClick}
-              data-cursor="WHY?"
-              className="fixed top-1/3 right-4 z-[999] w-3 h-3 rounded-xs bg-[#C89B3C] shadow-lg shadow-[#C89B3C]/50 animate-pulse hover:scale-150 transition-transform"
-            />
-          )}
-
-          {/* Core Page Content Sections */}
-          <main>
-            {/* Hero Section with 3D WhyG Identity Hybrid Model */}
-            <Hero
-              onSeeWhatWeAreQuestioning={() => scrollToSection('building')}
-              onAskWhy={() => scrollToSection('questions')}
-            />
-
-            {/* First Crazy Moment (FINE -> FINE? -> REALLY?) */}
-            <FineMoment />
-
-            {/* 01 / WHY Philosophical Statement Section */}
-            <WhySection />
-
-            {/* 02 / WHAT WE DO */}
-            <WhatSection />
-
-            {/* 03 / BUILDING Products + Vyatra Spatial Route Visualizer */}
-            <ProductsSection />
-
-            {/* The Stupid Button Non-Destructive Grid Warper */}
-            <StupidButton />
-
-            {/* 04 / QUESTIONS Question Engine & Particle Archive */}
-            <section id="questions" className="py-32 bg-white dark:bg-[#080808]">
-              <div className="max-w-7xl mx-auto px-6 sm:px-10 space-y-16">
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-sm font-bold text-[#C89B3C] tracking-widest">
-                    04 /
-                  </span>
-                  <span className="font-mono text-xs uppercase tracking-widest text-[#6B6B68] dark:text-[#999995]">
-                    QUESTIONS
-                  </span>
-                </div>
-
-                <QuestionLab onQuestionSubmitted={handleAddQuestion} />
-                <QuestionArchive questions={questions} onVote={handleVoteQuestion} />
-              </div>
-            </section>
-
-            {/* 05 / COMPANY Company Details, Philosophy Manifestos & G-Cycle */}
-            <CompanySection />
-
-            {/* 06 / THINKING Editorial Journal Article Reader */}
-            <JournalSection />
-
-            {/* Interactive Black Circle Experiment Section */}
-            <ExperimentSection />
-
-            {/* Contact Form Section */}
-            <ContactSection />
-
-            {/* Careers Section */}
-            <CareersSection />
-          </main>
-
-          {/* Footer Section */}
-          <Footer onOpen404={() => setIs404Open(true)} />
-
-          {/* Satire 404 Modal */}
-          <NotFoundModal
-            isOpen={is404Open}
-            onClose={() => setIs404Open(false)}
-          />
-        </>
-      )}
-
-    </div>
+    <header className={open ? "open" : ""}>
+      <a className="brand" href="/" title="Why stop asking?">
+        <img src="/mark.webp" alt="" />
+        WhyG
+      </a>
+      <button
+        className="mobile"
+        aria-label="Navigation"
+        aria-expanded={open}
+        onClick={() => menu(!open)}
+      >
+        {open ? <X /> : <Menu />}
+      </button>
+      <nav>
+        {nav.map((n) => (
+          <a
+            key={n}
+            aria-current={
+              (root || "home") === n.toLowerCase() ? "page" : undefined
+            }
+            href={n === "Home" ? "/" : "/" + n.toLowerCase()}
+          >
+            {n}
+          </a>
+        ))}
+      </nav>
+      <button aria-label="Switch theme" onClick={toggleTheme}>
+        {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+      </button>
+      <a
+        className="cta"
+        href="/contact"
+        onPointerMove={(e) => {
+          if (e.pointerType === "mouse")
+            e.currentTarget.style.translate =
+              (e.clientX -
+                e.currentTarget.getBoundingClientRect().left -
+                e.currentTarget.offsetWidth / 2) *
+                0.09 +
+              "px";
+        }}
+        onPointerLeave={(e) => (e.currentTarget.style.translate = "")}
+      >
+        Start a Project ↗
+      </a>
+    </header>
   );
 }
-export default App;
+function Route() {
+  if (!page)
+    return (
+      <section>
+        <small>404</small>
+        <h1>Why are you here?</h1>
+        <p>An excellent question. Unfortunately, this page doesn't exist.</p>
+        <a className="cta" href="/">
+          Take me somewhere useful
+        </a>
+      </section>
+    );
+  switch (root) {
+    case "":
+      return (
+        <>
+          <Hero />
+          <Discovery />
+          <Services />
+          <Industries />
+          <Work />
+          <Process />
+          <Ownership />
+          <Company />
+          <Labs />
+        </>
+      );
+    case "services":
+      return <Services slug={slug} />;
+    case "industries":
+      return <Industries slug={slug} />;
+    case "work":
+      return <Work slug={slug} />;
+    case "company":
+      return (
+        <>
+          <Company />
+          <Process />
+          <Ownership />
+        </>
+      );
+    case "labs":
+      return <Labs />;
+    case "contact":
+      return <Contact />;
+    default:
+      return (
+        <section>
+          <h1>{page.name}</h1>
+          <p>
+            {root === "terms"
+              ? "The demos use fictional data. They do not place orders, take payments or reserve rooms. Project scope, price, ownership and support are agreed in writing before work begins."
+              : "Your theme and intro preference stay in your browser. When you submit a brief, we use its details to respond to your request through our email provider. WhatsApp links open a draft with your brief. Please leave sensitive information out."}
+          </p>
+          <a href="/contact">Contact WhyG ↗</a>
+        </section>
+      );
+  }
+}
+export default function App() {
+  return (
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <Header />
+      <main id="main">
+        {root && page && (
+          <>
+            {" "}
+            {root !== "terms" && root !== "privacy" && (
+              <h1 className="sr">{page.name}</h1>
+            )}
+            <div className="crumb">
+              <a href="/">Home</a> /{" "}
+              {slug && (
+                <>
+                  <a href={"/" + root}>{root}</a> /{" "}
+                </>
+              )}
+              {page.name}
+            </div>
+          </>
+        )}
+        <Boundary>
+          <Suspense fallback={<p>Preparing your brief…</p>}>
+            <Route />
+          </Suspense>
+        </Boundary>
+      </main>
+      <footer>
+        <small>Still here?</small>
+        <h2>Maybe we should build something together.</h2>
+        <a className="cta" href="/contact">
+          Start a Project ↗
+        </a>
+        <div className="row">
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          {Object.entries(settings.social).map(([name, url]) => (
+            <a key={name} href={String(url)}>
+              {name}
+            </a>
+          ))}
+          <a href="#main">Back to the beginning ↑</a>
+        </div>
+      </footer>
+    </>
+  );
+}
